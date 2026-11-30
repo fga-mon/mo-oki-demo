@@ -1,0 +1,58 @@
+/* Bank Pekao concept skin — overrides only */
+html:root {
+  --bg: #ffffff;
+  --ink: #1d1d1f;
+  --gold: #d0262d;
+  --gold-marker: #f2b9bb;
+  --gold-ink: #b51f26;
+  --gold-tint: #fcecec;
+  --line: #e2e2e2;
+  --line-soft: #efefef;
+  --pk-red: #d0262d;
+}
+html body { background: #ececec; }
+.pk-wrap { flex-direction: column; gap: 14px; }
+.pk-caption { margin: 0; font-size: 12px; color: #8a8a8a; letter-spacing: 0.02em; }
+
+.phone:has(.ok-lock) { background: linear-gradient(170deg,#3a3a3c 0%,#1e1e20 60%,#111 100%); }
+.ok-notif-app i { background: var(--pk-red); }
+
+.pk-top { flex: none; position: relative; display: flex; align-items: center; justify-content: center; height: 46px; border-bottom: 1px solid var(--line); }
+.pk-back { position: absolute; left: 18px; font-size: 22px; line-height: 1; color: #222; }
+.pk-brand { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; color: #1d1d1f; }
+.pk-brand i { display: block; width: 2px; height: 22px; background: var(--pk-red); }
+
+.pk-agent { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+.pk-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--pk-red); background: #fbeaea; }
+.pk-agent-t { display: flex; flex-direction: column; line-height: 1.25; }
+.pk-agent-t b { font-size: 15px; font-weight: 600; }
+.pk-agent-t span { font-size: 12.5px; color: #6b6b6b; }
+.pk-read { margin-left: auto; font-size: 11px; color: #9a9a9a; }
+
+.bubble-customer { background: #fbe7e7; color: #1d1d1f; border-radius: 18px; }
+.bubble-advisor { background: #f1f1f2; padding: 11px 15px; border-radius: 18px; }
+.btn-primary { background: var(--pk-red); border-color: var(--pk-red); color: #fff; }
+
+.pk-composer { border-top: 0; padding: 10px 14px 12px; gap: 10px; }
+.pk-clip { color: var(--pk-red); display: grid; place-items: center; }
+.pk-field { flex: 1; display: flex; align-items: center; border: 1px solid #d6d6d6; border-radius: 999px; padding: 4px 4px 4px 16px; }
+.pk-field input { flex: 1; border: 0; background: none; font: inherit; font-size: 14px; min-width: 0; }
+.pk-field input::placeholder { color: #9a9a9a; }
+.pk-send { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--pk-red); color: #fff; display: grid; place-items: center; }
+.pk-send:disabled { opacity: 1; cursor: default; }
+.ok-bars span.hi { background: var(--pk-red); }
+.adj-pill.on { background: #1d1d1f; border-color: #1d1d1f; }
+.card { border: 1px solid #e6e6e6; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+.pk-logo { height: 24px; width: auto; display: block; }
+.pk-brand { gap: 8px; }
+.pk-brand i { height: 24px; }
+.pk-avatar { background: none; width: 44px; }
+.pk-avatar img { width: 40px; height: auto; display: block; }
+.pk-mo { position: relative; }
+.pk-mo-av { position: absolute; left: 0; top: 2px; width: 34px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pk-mo-av img { width: 30px; height: auto; filter: grayscale(1); opacity: 0.3; }
+.pk-mo-av span { font-size: 10.5px; color: #8a8a8a; font-weight: 500; }
+.pk-mo > .turn > .bubble-advisor:first-child { margin-left: 42px; max-width: calc(100% - 52px); }
+.pk-mo:not(:has(> .turn > .bubble-advisor:first-child)) .pk-mo-av { display: none; }
+.ok-notif-app i.pk-appicon { width: 20px; height: 20px; border-radius: 5px; background: #fff; display: grid; place-items: center; }
+.pk-appicon img { width: 16px; height: auto; display: block; }
