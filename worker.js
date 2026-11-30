@@ -1,27 +1,100 @@
-// Password gate for the demo. Only the password is checked; the username field can be left empty.
-// The password comes from the DEMO_PASSWORD secret. If it is not set, the site stays locked.
-function passwordFrom(header) {
-  if (!header.startsWith('Basic ')) return '';
-  try {
-    const decoded = atob(header.slice(6));
-    return decoded.slice(decoded.indexOf(':') + 1);
-  } catch {
-    return '';
-  }
+// Login screen for the demo. Password comes from the DEMO_PASSWORD secret.
+// A successful login sets a cookie, so the viewer stays logged in for 12 hours.
+// If DEMO_PASSWORD is not set, nobody can log in.
+const COOKIE = 'demo_session';
+const MAX_AGE = 60 * 60 * 12;
+
+async function token(password) {
+  const data = new TextEncoder().encode('monthio-demo:' + password);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function cookieValue(request) {
+  const raw = request.headers.get('Cookie') || '';
+  const hit = raw.split(';').map((c) => c.trim()).find((c) => c.startsWith(COOKIE + '='));
+  return hit ? hit.slice(COOKIE.length + 1) : '';
+}
+
+const LOGO = `<svg width="150" height="30" viewBox="0 0 1000 197" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M191.221 74.4756C187.011 68.4695 181.6 63.6646 174.985 60.6616C168.37 57.0579 159.351 55.2561 149.128 55.2561C140.71 55.2561 132.291 57.6585 124.474 61.8628C117.859 65.4664 112.447 70.2713 108.238 76.2774C104.029 70.2713 99.2183 65.4664 93.8064 62.4634C86.5905 58.2591 78.172 55.8567 67.9495 55.8567C61.9363 55.8567 55.923 57.0579 51.1124 58.8597C46.3019 60.6616 41.4913 63.064 37.8833 65.4664C34.8767 67.8689 31.8701 69.6707 30.0661 72.0732V58.8597H0V194.598H31.2688V124.326C31.2688 117.719 31.8701 111.713 33.6741 106.308C35.478 101.503 37.282 97.2987 40.2886 94.2957C43.2952 91.2927 46.3019 88.8902 49.9098 87.689C53.5177 85.8872 57.1257 85.2866 61.3349 85.2866C66.7468 85.2866 70.9561 85.8872 73.9627 87.689C76.9693 89.4908 79.3746 91.8933 80.5773 94.8963C82.3812 98.5 83.5839 102.104 84.1852 106.908C84.7865 111.713 85.3878 117.119 85.3878 123.125V193.997H116.657V120.122C116.657 109.311 119.062 100.902 123.873 94.2957C128.082 87.689 135.899 84.686 146.121 84.686C151.533 84.686 155.743 85.2866 158.749 87.0884C161.756 88.8902 164.161 91.2927 165.965 94.2957C167.769 97.2987 168.972 100.902 169.573 105.107C170.174 109.311 170.776 114.116 170.776 118.921V193.997H202.045V115.317C202.045 108.11 201.443 100.302 199.639 93.6951C197.835 86.4878 195.43 79.8811 191.221 74.4756ZM363.8 98.5C360.192 90.0914 354.781 82.2835 348.767 75.6768C342.153 69.0701 334.336 64.2652 325.917 60.6616C308.479 53.4543 286.831 53.4543 269.393 60.6616C260.373 64.2652 253.157 69.6707 246.542 75.6768C239.928 82.2835 235.117 89.4908 231.509 98.5C227.901 106.908 226.097 116.518 226.097 126.128C226.097 135.738 227.901 145.347 231.509 153.756C235.117 162.165 240.529 169.973 246.542 176.579C253.157 183.186 260.373 187.991 269.393 191.594C278.412 195.198 287.432 197 297.655 197C307.877 197 317.499 195.198 325.917 191.594C334.937 187.991 342.153 182.585 348.767 176.579C355.382 169.973 360.192 162.765 363.8 153.756C367.408 145.347 369.212 135.738 369.212 126.128C369.212 116.518 367.408 106.908 363.8 98.5ZM333.734 142.945C331.93 147.75 329.525 152.555 325.917 156.159C322.91 159.762 318.701 162.765 313.891 164.567C304.269 168.771 291.04 168.771 281.419 164.567C276.609 162.765 272.399 159.762 269.393 156.159C266.386 152.555 263.379 148.351 261.575 142.945C259.772 137.54 258.569 132.134 258.569 126.128C258.569 120.122 259.772 114.116 261.575 109.311C263.379 104.506 265.785 99.7012 269.393 96.0975C272.399 92.4939 276.609 89.4908 281.419 87.689C286.23 85.8872 291.642 84.686 297.655 84.686C303.668 84.686 309.08 85.8872 313.891 87.689C318.701 89.4908 322.91 92.4939 325.917 96.0975C328.924 99.7012 331.93 103.905 333.734 109.311C335.538 114.716 336.741 120.122 336.741 126.128C336.139 132.134 335.538 138.14 333.734 142.945ZM499.699 67.8689C494.889 63.6646 489.477 60.061 483.464 58.2591C477.45 56.4573 470.836 55.2561 464.823 55.2561C453.999 55.2561 444.979 57.6585 436.56 61.8628C432.351 64.2652 428.142 67.2683 425.135 70.8719V58.2591H393.866V193.997H425.135V124.326C425.135 117.119 425.737 111.113 427.541 106.308C429.345 101.503 431.75 97.2987 434.155 94.2957C437.162 91.2927 440.168 88.8902 444.378 87.689C450.992 85.2866 460.012 84.686 467.228 87.0884C470.234 88.2896 473.241 89.4908 475.045 91.8933C477.45 94.2957 479.254 97.2987 480.457 100.902C481.66 104.506 482.862 109.311 482.862 114.716V194.598H514.131V108.11C514.131 99.1006 512.928 91.2927 509.922 84.686C507.516 77.4786 503.909 72.0731 499.699 67.8689ZM802.165 6.0061C798.557 9.60976 796.753 14.4146 796.753 19.2195C796.753 24.625 798.557 28.8292 802.165 32.4329C805.773 36.0365 810.583 37.8384 815.394 37.8384C820.806 37.8384 825.015 36.0365 828.623 32.4329C832.231 28.8292 834.035 24.0244 834.035 19.2195C834.035 13.814 832.231 9.60976 828.623 6.0061C820.806 -1.20122 809.381 -1.20122 802.165 6.0061ZM798.557 193.997H829.826V58.2591H798.557V193.997ZM609.14 166.97C601.924 168.171 595.31 168.171 592.303 165.768C590.499 164.567 589.296 162.765 588.094 160.363C586.891 157.96 586.29 154.957 586.29 151.954C586.29 148.351 586.29 144.747 586.29 141.143V85.8872H621.167V57.6585H586.29V0H555.021V57.6585H526.759V85.8872H555.021V149.552C555.021 154.957 555.021 160.363 555.622 165.768C556.224 171.174 558.028 176.579 560.433 181.384C563.44 186.189 567.649 189.793 573.061 192.796C579.074 195.799 586.29 197 596.512 197C598.918 197 603.127 196.399 607.937 195.799C612.748 195.198 616.957 193.997 620.565 192.195L622.369 190.994V160.363L616.957 163.366C613.951 165.168 611.545 166.369 609.14 166.97ZM751.654 67.8689C746.843 63.6646 741.431 60.061 735.418 58.2591C729.405 56.4573 722.79 55.2561 716.777 55.2561C705.953 55.2561 696.933 57.6585 688.515 61.8628C684.305 64.2652 680.096 67.2683 677.09 70.8719V0.600601H645.821V194.598H677.09V124.927C677.09 117.719 677.691 111.713 679.495 106.908C681.299 102.104 683.704 97.8993 686.109 94.8963C689.116 91.8933 692.123 89.4908 696.332 88.2896C702.946 85.8872 711.966 85.2866 719.182 87.689C722.189 88.8902 725.195 90.0914 726.999 92.4939C729.405 94.8963 731.209 97.8993 732.411 101.503C733.614 105.107 734.817 109.912 734.817 115.317V195.198H766.085V108.71C766.085 99.7012 764.883 91.8933 761.876 85.2866C760.072 77.4786 755.863 72.0731 751.654 67.8689ZM1000 126.128C1000 135.738 998.196 145.347 994.588 153.756C990.98 162.165 985.568 169.973 979.555 176.579C972.94 183.186 965.123 187.991 956.705 191.594C947.685 195.198 938.665 197 928.443 197C918.22 197 908.599 195.198 900.18 191.594C891.161 187.991 883.945 182.585 877.33 176.579C870.716 169.973 865.905 162.765 862.297 153.756C858.689 145.347 856.885 135.738 856.885 126.128C856.885 116.518 858.689 106.908 862.297 98.5C865.905 90.0914 871.317 82.2835 877.33 75.6768C883.945 69.0701 891.762 64.2652 900.18 60.6616C917.619 53.4543 938.665 53.4543 956.103 60.6616H956.705C962.117 63.064 965.724 68.4695 965.724 74.4756C965.724 82.8841 959.11 89.4908 950.691 89.4908C948.887 89.4908 946.482 88.8902 944.678 88.2896C939.868 86.4878 934.456 85.2866 928.443 85.2866C922.429 85.2866 917.017 86.4878 912.207 88.2896C907.396 90.0914 903.187 93.0945 900.18 96.6982C897.174 100.302 894.167 104.506 892.363 109.912C890.559 115.317 889.357 120.723 889.357 126.729C889.357 132.735 890.559 138.741 892.363 143.546C894.167 148.351 896.572 153.155 900.18 156.759C903.187 160.363 907.396 163.366 912.207 165.168C921.828 169.372 935.057 169.372 944.678 165.168C949.489 163.366 953.698 160.363 956.705 156.759C959.711 153.155 962.718 148.951 964.522 143.546C966.326 138.14 967.529 132.735 967.529 126.729C967.529 120.723 965.123 109.311 965.123 109.311C965.123 108.11 964.522 106.909 964.522 105.707C964.522 100.302 966.927 95.4969 971.136 92.4939L971.738 91.8933C974.143 90.0914 977.15 89.4908 980.758 89.4908C987.372 89.4908 992.784 93.0945 995.189 98.5C995.189 98.5 995.791 100.302 996.392 101.503C998.797 109.912 1000 117.119 1000 126.128Z" fill="url(#paint0_linear_205_488)"></path>
+<defs>
+<linearGradient id="paint0_linear_205_488" x1="46.147" y1="208.149" x2="146.266" y2="-206.258" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4F5BD5"></stop>
+<stop offset="1" stop-color="#8565CD"></stop>
+</linearGradient>
+</defs>
+</svg>`;
+
+function loginPage(error) {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Monthio demo · Log in</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F4F5F9;
+         font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #132179; }
+  .card { width: 100%; max-width: 400px; background: #fff; border-radius: 20px; padding: 40px 36px 32px;
+          box-shadow: 0 1px 2px rgba(19,33,121,.06), 0 12px 32px rgba(19,33,121,.08); }
+  .logo { display: block; margin-bottom: 28px; }
+  h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.02em; }
+  p.sub { margin: 0 0 28px; font-size: 15px; color: #5B6290; line-height: 1.45; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  input { width: 100%; font: inherit; font-size: 16px; padding: 13px 14px; border: 1px solid #C9CCEB;
+          border-radius: 12px; outline: none; color: #132179; }
+  input:focus { border-color: #565CD4; box-shadow: 0 0 0 3px rgba(86,92,212,.18); }
+  button { margin-top: 18px; width: 100%; font: inherit; font-size: 16px; font-weight: 600; padding: 14px;
+           border: 0; border-radius: 12px; background: #132179; color: #fff; cursor: pointer; }
+  button:hover { background: #565CD4; }
+  .err { margin: 12px 0 0; font-size: 14px; color: #C0262D; }
+  .foot { margin: 24px 0 0; font-size: 12px; color: #8A90B5; text-align: center; }
+</style>
+</head>
+<body>
+  <form class="card" method="POST" action="/__login">
+    <span class="logo">${LOGO}</span>
+    <h1>Log in</h1>
+    <p class="sub">Enter the password to open the demo.</p>
+    <label for="pw">Password</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>
+    ${error ? '<p class="err">Wrong password. Please try again.</p>' : ''}
+    <button type="submit">Log in</button>
+    <p class="foot">Concept prototype by Monthio</p>
+  </form>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 401,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+  });
 }
 
 export default {
   async fetch(request, env) {
-    const given = passwordFrom(request.headers.get('Authorization') || '');
-    if (!env.DEMO_PASSWORD || given !== env.DEMO_PASSWORD) {
-      return new Response('Password required', {
-        status: 401,
-        headers: {
-          'WWW-Authenticate': 'Basic realm="Monthio demo", charset="UTF-8"',
-          'Cache-Control': 'no-store',
-        },
-      });
+    const url = new URL(request.url);
+    const expected = env.DEMO_PASSWORD ? await token(env.DEMO_PASSWORD) : null;
+
+    if (url.pathname === '/__login' && request.method === 'POST') {
+      const form = await request.formData();
+      const given = String(form.get('password') || '');
+      if (expected && (await token(given)) === expected) {
+        return new Response(null, {
+          status: 303,
+          headers: {
+            Location: '/',
+            'Set-Cookie': `${COOKIE}=${expected}; Path=/; Max-Age=${MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
+          },
+        });
+      }
+      return loginPage(true);
     }
+
+    if (!expected || cookieValue(request) !== expected) return loginPage(false);
+
     const res = await env.ASSETS.fetch(request);
     const out = new Response(res.body, res);
     out.headers.set('X-Robots-Tag', 'noindex, nofollow');
