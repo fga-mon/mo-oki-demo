@@ -1,4 +1,4 @@
-json
+wrangler.jsonc
 {
   "name": "mo-demo",
   "main": "worker.js",
