@@ -31,6 +31,7 @@ type Stage =
   | 'lock'
   | 'pulse'
   | 'understand'
+  | 'oki'
   | 'explain'
   | 'adjust'
   | 'q1'
@@ -131,7 +132,8 @@ export default function OkiDemo() {
     switch (stage) {
       case 'lock': return openFromNotification();
       case 'pulse': return customer('Show me what I could do', () => go('understand'));
-      case 'understand': return customer('That sounds interesting, what would it mean for me?', () => go('explain'));
+      case 'understand': return customer('Is there a way to avoid that tax?', () => go('oki'));
+      case 'oki': return customer('That sounds interesting, what would it mean for me?', () => go('explain'));
       case 'explain': return customer('Set up my OKI', () => go('adjust'));
       case 'adjust': return customer('Continue', () => go('q1'));
       case 'q1': return answer('3 to 10 years', 'q2');
@@ -221,9 +223,8 @@ export default function OkiDemo() {
         return (
           <>
             <div className="bubble-advisor">
-              You're already saving each month, just not in a tax-free account:{' '}
-              <b>{pln(ANNA.external)} a month</b> goes to an external investment platform. From January,
-              OKI lets you invest up to {pln(OKI_LIMIT)} without the 19% tax on your gains (Belka tax).
+              You already invest <b>{pln(ANNA.external)} a month</b> on another platform, and pay 19%
+              tax on what it earns.
             </div>
             <div className="card">
               <h2>Your month, read from your accounts.</h2>
@@ -241,6 +242,33 @@ export default function OkiDemo() {
             </div>
             {!stale && (
               <div className="suggestions">
+                <button className="suggestion" onClick={() => customer('Is there a way to avoid that tax?', () => go('oki'))}>
+                  <span className="arrow">→</span>Is there a way to avoid that tax?
+                </button>
+                <button className="suggestion" onClick={advisor}><span className="arrow">→</span>Talk to an advisor</button>
+              </div>
+            )}
+          </>
+        );
+      case 'oki':
+        return (
+          <>
+            <div className="bubble-advisor">
+              Yes. From 1&nbsp;January there is a new account for exactly this. Here it is in short.
+            </div>
+            <div className="card">
+              <h2>OKI, in 30 seconds.</h2>
+              <dl className="terms oki-facts">
+                <div className="terms-row"><dt>New from 1 January</dt><dd>A personal investment account created by Polish law.</dd></div>
+                <div className="terms-row"><dt>No Belka tax</dt><dd>Gains on up to {pln(OKI_LIMIT)} are free of the 19% tax.</dd></div>
+                <div className="terms-row"><dt>Open it with us</dt><dd>In the app, in a few minutes.</dd></div>
+              </dl>
+              <ul className="assumptions">
+                <li>Existing investments cannot be moved into OKI. New money can.</li>
+              </ul>
+            </div>
+            {!stale && (
+              <div className="suggestions">
                 <button className="suggestion" onClick={() => customer('That sounds interesting, what would it mean for me?', () => go('explain'))}>
                   <span className="arrow">→</span>That sounds interesting, what would it mean for me?
                 </button>
@@ -253,8 +281,7 @@ export default function OkiDemo() {
         return (
           <>
             <div className="bubble-advisor">
-              Today you pay 19% tax on what your investments earn. Inside OKI, you keep all of it.
-              Here is what that would mean for you, using your own numbers.
+              Here is what OKI would mean for you, using your own numbers.
             </div>
             <div className="card">
               <h2>Move your surplus, keep your buffer.</h2>
@@ -410,7 +437,7 @@ export default function OkiDemo() {
             <button className="ok-notif" onClick={openFromNotification}>
               <span className="ok-notif-app"><i className="pk-appicon"><img src={LOGO} alt="" /></i>BANK PEKAO<em>now</em></span>
               <span className="ok-notif-t">Your bonus just landed</span>
-              <span className="ok-notif-b">Want it to work tax-free from January? Tap to see your options.</span>
+              <span className="ok-notif-b">A new tax-free investment account opens on 1&nbsp;January. See what it could mean for you.</span>
             </button>
             <p className="ok-lock-hint">Tap the notification</p>
           </div>

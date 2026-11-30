@@ -56,3 +56,6 @@ html body { background: #ececec; }
 .pk-mo:not(:has(> .turn > .bubble-advisor:first-child)) .pk-mo-av { display: none; }
 .ok-notif-app i.pk-appicon { width: 20px; height: 20px; border-radius: 5px; background: #fff; display: grid; place-items: center; }
 .pk-appicon img { width: 16px; height: auto; display: block; }
+.oki-facts .terms-row { flex-direction: column; align-items: flex-start; gap: 3px; }
+.oki-facts .terms-row dt { color: #B51F26; font-weight: 600; font-size: 12.5px; letter-spacing: 0.02em; }
+.oki-facts .terms-row dd { margin: 0; font-weight: 500; text-align: left; line-height: 1.4; }
